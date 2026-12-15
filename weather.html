@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tour Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<!-- data-tab：スマホで表示中の画面（plan＝旅程、map＝地図、pack＝持ち物） -->
+<body data-tab="plan">
+
+    <!-- 空色の部分：天気と一言メッセージ -->
+    <section class="hero">
+        <div class="wrap">
+            <header class="top">
+                <strong class="brand">
+                    <svg viewBox="0 0 48 48" aria-hidden="true">
+                        <g id="logo-mark">
+                            <circle cx="24" cy="24" r="24" fill="#ffd55c"/>
+                            <path transform="rotate(45 24 24)" fill="#27405e" d="M24 8c-1.7 0-2.8 1.9-2.800 4.200V19L9.500 26.200v3.600l11.700-3.500v6.500l-3.700 2.800v2.900L24 36.700l6.500 1.800v-2.900l-3.700-2.800v-6.500l11.700 3.500v-3.600L26.800 19v-6.800C26.800 9.900 25.700 8 24 8z"/>
+                        </g>
+                    </svg>
+                    Tour Planner
+                </strong>
+                <!-- 今のプラン名。押すとプランの一覧が開く -->
+                <button type="button" id="open-trips" class="pill" aria-haspopup="dialog">
+                    <span id="trip-label"></span>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+            </header>
+            <div class="hero-body">
+                <div class="hero-text">
+                    <p id="hero-date"></p>
+                    <h1 id="hero-title"></h1>
+                    <p id="hero-note"></p>
+                    <div id="day-chips" role="group" aria-label="日付を選ぶ"></div>
+                </div>
+                <div class="hero-weather">
+                    <div id="hero-scene"></div>
+                    <div id="hero-temp"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- プランが1つもないときだけ表示する -->
+    <div id="first-trip">
+        <div id="first-marks" aria-hidden="true"></div><!-- 天気のマーク（js/weather-icons.js の絵） -->
+        <div id="first-center">
+            <h1 id="first-logo"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#logo-mark"/></svg>Tour Planner</h1>
+            <button type="button" id="create-first" class="button">旅行プランを作る</button>
+        </div>
+    </div>
+
+    <main class="wrap">
+        <div class="col-main">
+            <!-- 旅程 -->
+            <section id="plan" class="card" aria-label="旅程">
+                <form id="add-form">
+                    <div class="suggest search">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+                        <input type="text" id="add-query" aria-label="行きたい場所の名前か住所" placeholder="場所を検索">
+                        <button type="submit" class="button">追加</button>
+                    </div>
+                    <label class="add-date">追加する日 <input type="date" id="add-date"></label>
+                    <p id="add-message" class="message" role="status"></p>
+                </form>
+                <button type="button" id="pack-banner"><span><b>持ち物</b> <span class="pack-left"></span></span><span class="button">準備する</span></button>
+                <div id="plan-tools">
+                    <button type="button" id="check-map" class="pill"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6 6-11a6 6 0 0 0-12 0c0 5 6 11 6 11z"/><circle cx="12" cy="10" r="2"/></svg>地図を確認する</button>
+                    <p id="drag-hint" class="note"></p>
+                </div>
+                <div id="timeline"></div>
+            </section>
+
+            <!-- 周辺の観光地 -->
+            <section id="nearby">
+                <h2>ついでに寄れるところ</h2>
+                <p id="spots-note" class="note"></p>
+                <ul id="spots"></ul>
+                <button type="button" id="more-spots" class="pill">もっと見る</button>
+            </section>
+        </div>
+
+        <aside class="col-side">
+            <section id="pack" class="card">
+                <!-- 普段は折りたたんでおき、見出しを押すと開く（スマホの持ち物画面では常に開く） -->
+                <h2><button type="button" id="pack-toggle" aria-expanded="false" aria-controls="pack-body">
+                    持ち物 <span class="pack-left"></span>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button></h2>
+                <div id="pack-body">
+                    <p id="pack-note" class="note"></p>
+                    <ul id="checklist"></ul>
+                </div>
+            </section>
+            <section id="map-area" aria-label="地図">
+                <!-- 拡大表示のときだけ出る見出し -->
+                <div id="map-head"><h2 id="map-title"></h2><button type="button" id="close-map" class="button">閉じる</button></div>
+                <div id="map-box">
+                    <div id="map"></div>
+                    <button type="button" id="expand-map" class="pill"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg>大きく表示</button>
+                </div>
+                <p class="note">地図を押すと、その場所の今日の天気が見られます。</p>
+            </section>
+        </aside>
+    </main>
+
+    <!-- スマホ用メニュー -->
+    <nav id="tabs" aria-label="メニュー">
+        <button type="button" data-go="plan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>旅程</button>
+        <button type="button" data-go="map"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6 6-11a6 6 0 0 0-12 0c0 5 6 11 6 11z"/><circle cx="12" cy="10" r="2"/></svg>地図</button>
+        <button type="button" data-go="pack"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14v12H5zM9 8V5h6v3"/></svg>持ち物</button>
+        <button type="button" data-go="add" class="tab-add"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>追加</button>
+    </nav>
+
+    <!-- 旅行プランの選択・作成・編集（どちらか片方だけを表示する） -->
+    <dialog id="trips-dialog" aria-labelledby="trips-heading">
+        <div class="dialog-head"><h2 id="trips-heading">旅行プランをえらぶ</h2><button type="button" class="round" data-close aria-label="閉じる">×</button></div>
+        <div id="trip-picker">
+            <ul id="trip-list"></ul>
+            <button type="button" id="new-trip" class="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新しいプラン</button>
+            <button type="button" id="open-key" class="text-button">天気の設定（APIキー）</button>
+        </div>
+        <form id="trip-form">
+            <label>旅行の名前<input type="text" id="trip-name" placeholder="例：東京ぶらり旅" required></label>
+            <label>出発日<input type="date" id="trip-date" required></label>
+            <p id="trip-form-note" class="note">出発日を変えると、訪問日も同じ日数だけずれます。</p>
+            <div class="dialog-buttons">
+                <button type="button" id="cancel-trip-edit" class="pill">やめる</button>
+                <button type="submit" class="button">作る</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 訪問先の編集 -->
+    <dialog id="place-dialog" aria-labelledby="place-heading">
+        <div class="dialog-head"><h2 id="place-heading">訪問先の編集</h2><button type="button" class="round" data-close aria-label="閉じる">×</button></div>
+        <form id="place-form">
+            <label>名前<input type="text" id="place-name" required></label>
+            <div class="suggest"><label>住所<input type="text" id="place-address" required></label></div>
+            <p id="place-message" class="message" role="status"></p>
+            <div class="dialog-buttons">
+                <button type="button" id="place-delete" class="text-button">削除する</button>
+                <button type="submit" class="button">保存する</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 訪問先の「…」メニュー -->
+    <div id="stop-menu" popover role="menu">
+        <button type="button" role="menuitem" data-menu="date">日付を変更</button>
+        <button type="button" role="menuitem" data-menu="up">上へ</button>
+        <button type="button" role="menuitem" data-menu="down">下へ</button>
+        <button type="button" role="menuitem" data-menu="edit">名前・住所を編集</button>
+        <button type="button" role="menuitem" data-menu="delete">削除</button>
+    </div>
+
+    <!-- 日付の変更 -->
+    <dialog id="date-dialog" aria-labelledby="date-heading">
+        <div class="dialog-head"><h2 id="date-heading">日付を変更</h2><button type="button" class="round" data-close aria-label="閉じる">×</button></div>
+        <form id="date-form">
+            <label><span id="date-label"></span><input type="date" id="move-date" required></label>
+            <div class="dialog-buttons"><button type="submit" class="button">変更する</button></div>
+        </form>
+    </dialog>
+
+    <!-- 離れた日付に追加しようとしたときの確認 -->
+    <dialog id="far-dialog" aria-labelledby="far-heading">
+        <div class="dialog-head"><h2 id="far-heading">日付が離れています</h2><button type="button" class="round" data-close aria-label="閉じる">×</button></div>
+        <p id="far-text"></p>
+        <div class="dialog-buttons">
+            <button type="button" id="far-add" class="pill">このプランに追加</button>
+            <button type="button" id="far-new" class="button">新しいプランを作る</button>
+        </div>
+    </dialog>
+
+    <!-- 天気の設定：OpenWeatherのAPIキー -->
+    <dialog id="key-dialog" aria-labelledby="key-heading">
+        <div class="dialog-head"><h2 id="key-heading">天気の設定</h2><button type="button" class="round" data-close aria-label="閉じる">×</button></div>
+        <p class="note">天気の表示には、OpenWeatherの無料のAPIキーを使います。持っていない場合は、<a href="https://home.openweathermap.org/users/sign_up" target="_blank" rel="noopener">登録（英語）</a>してから<a href="https://home.openweathermap.org/api_keys" target="_blank" rel="noopener">APIキーのページ</a>でコピーしてください。</p>
+        <form id="key-form">
+            <label>APIキー<input type="text" id="key-input" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+            <p id="key-status" class="note"></p>
+            <p class="note">キーはこのブラウザの中だけに保存し、天気の取得にだけ使います。共用のパソコンでは、使い終わったら削除してください。</p>
+            <p id="key-message" class="message" role="status"></p>
+            <div class="dialog-buttons">
+                <button type="button" id="key-delete" class="text-button">キーを削除</button>
+                <button type="submit" class="button">保存する</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- お知らせ（元に戻す） -->
+    <div id="toast" role="status" hidden><span></span><button type="button">元に戻す</button></div>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js"></script>
+    <script src="js/weather-icons.js"></script>
+    <script src="js/checklist.js"></script>
+    <script src="js/message.js"></script>
+    <script src="js/suggest.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
