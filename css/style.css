@@ -176,17 +176,22 @@ button:disabled{
 }
 #hero-title{
     margin: 6px 0 14px;
-    font-size: clamp(34px, 4.2vw, 58px);
+    font-size: clamp(30px, 3.5vw, 48px);
     font-weight: 900;
     line-height: 1.28;
 }
 #hero-title span{
     display: block;
+    white-space: nowrap;
 }
 #hero-note{
-    max-width: 32em;
+    max-width: 36em;
     margin-bottom: 22px;
-    font-size: 17px;
+    font-size: 15px;
+}
+#hero-note span{   /* 句読点までのまとまり。1行に入らないときだけ、まとまりの中で折り返す */
+    display: inline-block;
+    word-break: auto-phrase;
 }
 #day-chips{
     display: flex;
@@ -1094,7 +1099,7 @@ dialog input{
     .brand svg{ width: 40px; height: 40px; }
     #open-trips{ min-height: 44px; padding: 0 12px 0 16px; gap: 4px; font-size: 15px; }
     #hero-date{ grid-area: date; padding-top: 6px; font-size: 14px; }
-    #hero-title{ grid-area: title; margin: 2px 0 0; font-size: clamp(17px, 5.5vw, 36px); line-height: 1.35; }
+    #hero-title{ grid-area: title; margin: 2px 0 0; font-size: clamp(15px, 4.9vw, 32px); line-height: 1.35; }
     .hero-weather{ grid-area: weather; flex-direction: column; gap: 2px; }
     #hero-note{ grid-area: note; margin: 6px 0 8px; font-size: 14px; }
     #day-chips{ grid-area: chips; flex-wrap: nowrap; min-width: 0; margin: 0 -20px; padding: 4px 20px; overflow-x: auto; }

@@ -320,7 +320,7 @@ function renderHero(trip){
     const show = function(date, title, note, scene, prop){
         $("#hero-date").text(date);
         $("#hero-title").empty().append(title.map(line => $("<span>").text(line)));
-        $("#hero-note").empty().text(note);
+        $("#hero-note").empty().append(splitPhrases(note).map(p => $("<span>").text(p)));
         $("#hero-scene").html(wxScene(scene, prop));
     };
 
@@ -367,6 +367,10 @@ function renderHero(trip){
     }
 }
 
+// 「、」「。」の後で文を区切る。区切りごとにまとめて表示し、言葉の途中で改行されないようにする
+function splitPhrases(text){
+    return text.match(/[^、。]+[、。]*/g) || [];
+}
 function addHeroButton(label, onClick){
     $("#hero-note").append($("<br>"), $("<button>").attr("type", "button").addClass("button").css("margin-top", "12px")
         .text(label).on("click", onClick));
